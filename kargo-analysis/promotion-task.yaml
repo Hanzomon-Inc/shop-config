@@ -1,0 +1,37 @@
+apiVersion: kargo.akuity.io/v1alpha1
+kind: PromotionTask
+metadata:
+  name: promote-shop
+  namespace: kargo-shop
+spec:
+  vars:
+  - name: configRepo
+    value: https://github.com/hanzomon-inc/shop-config.git
+  - name: image
+    value: ghcr.io/hanzomon-inc/shop
+  steps:
+  - uses: git-clone
+    config:
+      repoURL: ${{ vars.configRepo }}
+      checkout:
+      - branch: main
+        path: ./src
+  - uses: kustomize-set-image
+    as: update
+    config:
+      path: ./src/overlays/${{ ctx.stage }}
+      images:
+      - image: ${{ vars.image }}
+        tag: ${{ imageFrom(vars.image).Tag }}
+  - uses: git-commit
+    config:
+      path: ./src
+      message: "${{ ctx.stage }}: ${{ task.outputs.update.commitMessage }}"
+  - uses: git-push
+    config:
+      path: ./src
+  # Argo CD syncs. Kargo starts the verification when the app is healthy.
+  - uses: argocd-update
+    config:
+      apps:
+      - name: shop-${{ ctx.stage }}

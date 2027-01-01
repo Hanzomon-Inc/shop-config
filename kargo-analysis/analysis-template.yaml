@@ -1,0 +1,24 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  name: check-page
+  namespace: kargo-shop
+spec:
+  args:
+  - name: url
+  metrics:
+  - name: heading
+    provider:
+      job:
+        spec:
+          backoffLimit: 0
+          template:
+            spec:
+              restartPolicy: Never
+              containers:
+              - name: check
+                image: curlimages/curl:8.24.0
+                command:
+                - sh
+                - -c
+                - curl -fsS {{args.url}} | grep "<h1>My shop</h1>"

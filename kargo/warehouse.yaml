@@ -1,0 +1,13 @@
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Warehouse
+metadata:
+  name: shop
+  namespace: kargo-shop
+spec:
+  subscriptions:
+  - name: shop
+    image:
+      repoURL: ghcr.io/hanzomon-inc/shop
+      # Versions from 1.0.0 up to, but not including, 2.0.0
+      constraint: ^1.0.0
+      discoveryLimit: 5

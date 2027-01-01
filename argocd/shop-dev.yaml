@@ -1,0 +1,22 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: shop-dev
+  namespace: argocd
+  annotations:
+    # This Kargo stage may update this application.
+    kargo.akuity.io/authorized-stage: kargo-shop:dev
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/hanzomon-inc/shop-config.git
+    targetRevision: main
+    path: overlays/dev
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: shop-dev
+  syncPolicy:
+    automated:
+      prune: false
+    syncOptions:
+    - CreateNamespace=true

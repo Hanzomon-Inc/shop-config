@@ -1,0 +1,23 @@
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Stage
+metadata:
+  name: staging
+  namespace: kargo-shop
+spec:
+  requestedFreight:
+  - origin:
+      kind: Warehouse
+      name: shop
+    sources:
+      stages: [dev]
+  promotionTemplate:
+    spec:
+      steps:
+      - task:
+          name: promote-shop
+  verification:
+    analysisTemplates:
+    - name: check-page
+    args:
+    - name: url
+      value: http://shop.shop-staging.svc

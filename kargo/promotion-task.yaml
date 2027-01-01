@@ -1,0 +1,49 @@
+apiVersion: kargo.akuity.io/v1alpha1
+kind: PromotionTask
+metadata:
+  name: promote-shop
+  namespace: kargo-shop
+spec:
+  vars:
+  - name: configRepo
+    value: https://github.com/hanzomon-inc/shop-config.git
+  - name: image
+    value: ghcr.io/hanzomon-inc/shop
+  steps:
+  - uses: git-clone
+    config:
+      repoURL: ${{ vars.configRepo }}
+      checkout:
+      - branch: main
+        path: ./src
+  - uses: kustomize-set-image
+    as: update
+    config:
+      path: ./src/overlays/${{ ctx.stage }}
+      images:
+      - image: ${{ vars.image }}
+        tag: ${{ imageFrom(vars.image).Tag }}
+  - uses: git-commit
+    config:
+      path: ./src
+      message: "${{ ctx.stage }}: ${{ task.outputs.update.commitMessage }}"
+  - uses: git-push
+    config:
+      path: ./src
+  # Argo CD syncs. Then we wait until the new Pods are ready.
+  - uses: argocd-update
+    config:
+      apps:
+      - name: shop-${{ ctx.stage }}
+  - uses: argocd-wait
+    config:
+      apps:
+      - name: shop-${{ ctx.stage }}
+  # Request the page and look for the heading, like check.sh.
+  - uses: http
+    config:
+      url: http://shop.shop-${{ ctx.stage }}.svc
+      responseContentType: text/plain
+      successExpression: response.body contains "<h1>My shop</h1>"
+      failureExpression: not (response.body contains "<h1>My shop</h1>")
+      errorExpression: '"the heading My shop is missing"'

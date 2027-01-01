@@ -1,0 +1,20 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: shop-staging
+  namespace: argocd
+  annotations:
+    # This Kargo stage may update this application.
+    kargo.akuity.io/authorized-stage: kargo-shop:staging
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/hanzomon-inc/shop-config.git
+    targetRevision: main
+    path: overlays/staging
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: shop-staging
+  syncPolicy:
+    syncOptions:
+    - CreateNamespace=true
